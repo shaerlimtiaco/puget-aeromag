@@ -1,48 +1,11 @@
-# QC 5: a sharper crossover check.
-# Fix from QC 4: tie lines aren't perfectly straight (line 1005 drifts 2.3 km
-# north-south), so read the tie line's ACTUAL latitude at each crossing instead
-# of its average latitude. Also measure how steep the field is at each crossing.
-import numpy as np
+# QC 5: crossover check - compare values wherever a tie line crosses a regular line.
+# The crossover math lives in the tested package (aeromag_qc.qc.crossovers).
 import pandas as pd
 
+from aeromag_qc.qc import crossovers
+
 df = pd.read_csv("data/WA_3036_qc.csv")
-lat0 = np.radians(df["lat"].mean())
-KM_LAT = 110.57
-KM_LON = 111.32 * np.cos(lat0)
-
-is_tie = df["line_no"] >= 1000
-rows = []
-for t, tie in df[is_tie].groupby("line_no"):
-    tie = tie.sort_values("lon")
-    for n, ns in df[~is_tie].groupby("line_no"):
-        ns = ns.sort_values("lat")
-        # First guess at where they cross, then refine using each line's real path.
-        cross_lon = ns["lon"].mean()
-        if not (tie["lon"].min() <= cross_lon <= tie["lon"].max()):
-            continue
-        cross_lat = np.interp(cross_lon, tie["lon"], tie["lat"])
-        if not (ns["lat"].min() <= cross_lat <= ns["lat"].max()):
-            continue
-        cross_lon = np.interp(cross_lat, ns["lat"], ns["lon"])
-        cross_lat = np.interp(cross_lon, tie["lon"], tie["lat"])
-        # Skip crossings that land in a gap on either line.
-        if (ns["lat"] - cross_lat).abs().min() * KM_LAT > 1.0:
-            continue
-        if (tie["lon"] - cross_lon).abs().min() * KM_LON > 1.0:
-            continue
-        ns_val = np.interp(cross_lat, ns["lat"], ns["residual"])
-        tie_val = np.interp(cross_lon, tie["lon"], tie["residual"])
-        # Steepness of the field along the regular line, about 1 km either side.
-        d = 1.0 / KM_LAT
-        grad = abs(np.interp(cross_lat + d, ns["lat"], ns["residual"])
-                   - np.interp(cross_lat - d, ns["lat"], ns["residual"])) / 2.0
-        rows.append({"tie_line": t, "line_no": n, "lat": round(cross_lat, 4),
-                     "lon": round(cross_lon, 4), "line_value": ns_val,
-                     "tie_value": tie_val, "difference": ns_val - tie_val,
-                     "steepness_nT_per_km": grad})
-
-x = pd.DataFrame(rows)
-x["steep"] = x["steepness_nT_per_km"] > 50
+x = crossovers(df)
 x.to_csv("crossovers_v2.csv", index=False)
 
 print(f"Crossovers found: {len(x)}")
