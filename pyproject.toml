@@ -9,6 +9,9 @@ description = "Quality-control tools for airborne magnetic survey data"
 requires-python = ">=3.10"
 dependencies = ["numpy", "pandas"]
 
+[project.scripts]
+aeromag-qc = "aeromag_qc.cli:main"
+
 [project.optional-dependencies]
 dev = ["pytest"]
 
