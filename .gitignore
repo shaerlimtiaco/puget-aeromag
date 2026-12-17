@@ -1,0 +1,11 @@
+# Data and outputs stay off GitHub (large, and re-creatable from the USGS source)
+data/
+*.png
+*.nc
+*.csv
+qc_log.txt
+
+# Python build clutter
+__pycache__/
+*.egg-info/
+.pytest_cache/
