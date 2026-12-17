@@ -5,27 +5,20 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
+from aeromag_qc.qc import flag_gaps, neighbor_distances
+
 df = pd.read_csv("data/WA_3036_clean.csv")
-df = df.sort_values(["line_no", "fiducial"]).reset_index(drop=True)
 
-R = 6371.0088  # Earth radius in km
-
-def haversine_km(lat1, lon1, lat2, lon2):
-    lat1, lon1, lat2, lon2 = map(np.radians, [lat1, lon1, lat2, lon2])
-    a = (np.sin((lat2 - lat1) / 2) ** 2
-         + np.cos(lat1) * np.cos(lat2) * np.sin((lon2 - lon1) / 2) ** 2)
-    return 2 * R * np.arcsin(np.sqrt(a))
-
+# Distances and gaps now come from the tested package functions.
+df = neighbor_distances(df)
 g = df.groupby("line_no")
-df["dist_km"] = haversine_km(g["lat"].shift(), g["lon"].shift(), df["lat"], df["lon"])
 df["fid_step"] = g["fiducial"].diff()
 df["igrf_step"] = g["igrf"].diff().abs()
 df["igrf_rate"] = (df["igrf_step"] / df["dist_km"]).replace(np.inf, np.nan)  # nT per km
 
 # 1. What does normal spacing look like?
-spacing = df["dist_km"].median()
+df["is_gap"], spacing = flag_gaps(df["dist_km"], factor=3.0)
 gap_limit = 3 * spacing
-df["is_gap"] = df["dist_km"] > gap_limit
 print(f"Normal spacing between readings: {spacing:.2f} km")
 print(f"Gaps (neighbors more than {gap_limit:.2f} km apart): {int(df['is_gap'].sum())}")
 print(f"Normal IGRF change: {df['igrf_rate'].median():.1f} nT per km")
