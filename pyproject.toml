@@ -13,7 +13,15 @@ dependencies = ["numpy", "pandas"]
 aeromag-qc = "aeromag_qc.cli:main"
 
 [project.optional-dependencies]
-dev = ["pytest"]
+dev = ["pytest", "ruff"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+# E/F: real errors and unused code; I: sorted imports; UP: modern Python; B: likely bugs
+select = ["E", "F", "I", "UP", "B"]

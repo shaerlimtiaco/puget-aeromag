@@ -53,22 +53,31 @@ def run_crossovers(args):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(
-        prog="aeromag-qc", description="Quality-control checks for airborne magnetic survey data.")
+        prog="aeromag-qc", description="Quality-control checks for airborne magnetic survey data."
+    )
     parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
     sub = parser.add_subparsers(dest="command", required=True)
 
     g = sub.add_parser("gaps", help="find gaps between readings along each line")
     g.add_argument("csv", help="CSV with line_no, fiducial, lat, lon")
-    g.add_argument("--factor", type=float, default=3.0,
-                   help="a gap is this many times the normal spacing (default 3)")
+    g.add_argument(
+        "--factor",
+        type=float,
+        default=3.0,
+        help="a gap is this many times the normal spacing (default 3)",
+    )
     g.add_argument("--out", help="save the gap rows to this CSV")
     g.set_defaults(func=run_gaps)
 
     c = sub.add_parser("crossovers", help="compare values where tie lines cross regular lines")
     c.add_argument("csv", help="CSV with line_no, lat, lon and a value column")
     c.add_argument("--value", default="residual", help="column to compare (default residual)")
-    c.add_argument("--tolerance", type=float, default=20.0,
-                   help="report the share of crossings within this difference (default 20)")
+    c.add_argument(
+        "--tolerance",
+        type=float,
+        default=20.0,
+        help="report the share of crossings within this difference (default 20)",
+    )
     c.add_argument("--out", help="save every crossover to this CSV")
     c.set_defaults(func=run_crossovers)
 

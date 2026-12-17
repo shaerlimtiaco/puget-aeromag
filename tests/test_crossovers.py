@@ -30,8 +30,9 @@ def make_survey(tie_offset=0.0, drop_ns_near=None):
             rows.append({"line_no": i, "lat": lat, "lon": lon, "residual": field(lat, lon)})
     for j, lat in enumerate(TIE_LATS, start=1001):
         for lon in np.arange(-122.95, -122.65, 0.005):
-            rows.append({"line_no": j, "lat": lat, "lon": lon,
-                         "residual": field(lat, lon) + tie_offset})
+            rows.append(
+                {"line_no": j, "lat": lat, "lon": lon, "residual": field(lat, lon) + tie_offset}
+            )
     return pd.DataFrame(rows)
 
 

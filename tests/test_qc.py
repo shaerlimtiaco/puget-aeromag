@@ -9,8 +9,7 @@ from aeromag_qc.qc import flag_gaps, neighbor_distances
 
 def make_line(line_no, lats, lon=-122.7):
     """A fake north-south flight line: one reading per latitude."""
-    return pd.DataFrame({"line_no": line_no, "fiducial": range(len(lats)),
-                         "lat": lats, "lon": lon})
+    return pd.DataFrame({"line_no": line_no, "fiducial": range(len(lats)), "lat": lats, "lon": lon})
 
 
 def test_first_reading_of_each_line_has_no_distance():
@@ -44,8 +43,12 @@ def test_finds_the_one_gap():
 
 def test_line_boundaries_are_not_gaps():
     # Two lines far apart: the jump between them must not count as a gap.
-    df = pd.concat([make_line(1, [47.0, 47.01, 47.02], lon=-122.7),
-                    make_line(2, [48.0, 48.01, 48.02], lon=-123.5)])
+    df = pd.concat(
+        [
+            make_line(1, [47.0, 47.01, 47.02], lon=-122.7),
+            make_line(2, [48.0, 48.01, 48.02], lon=-123.5),
+        ]
+    )
     out = neighbor_distances(df)
     is_gap, _ = flag_gaps(out["dist_km"])
     assert not is_gap.any()

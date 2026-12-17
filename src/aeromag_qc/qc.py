@@ -6,8 +6,7 @@ import pandas as pd
 from aeromag_qc.geo import haversine_km
 
 
-def neighbor_distances(df, line_col="line_no", order_col="fiducial",
-                       lat_col="lat", lon_col="lon"):
+def neighbor_distances(df, line_col="line_no", order_col="fiducial", lat_col="lat", lon_col="lon"):
     """Return a copy of df, sorted along each line, with a dist_km column.
 
     dist_km is the distance from each reading to the previous reading on the
@@ -16,8 +15,9 @@ def neighbor_distances(df, line_col="line_no", order_col="fiducial",
     """
     out = df.sort_values([line_col, order_col]).reset_index(drop=True)
     g = out.groupby(line_col)
-    out["dist_km"] = haversine_km(g[lat_col].shift(), g[lon_col].shift(),
-                                  out[lat_col], out[lon_col])
+    out["dist_km"] = haversine_km(
+        g[lat_col].shift(), g[lon_col].shift(), out[lat_col], out[lon_col]
+    )
     return out
 
 
@@ -40,16 +40,28 @@ def classify_lines(df, line_col="line_no", lat_col="lat", lon_col="lon"):
     """
     lat0 = np.radians(df[lat_col].mean())
     km_lat, km_lon = 110.57, 111.32 * np.cos(lat0)
-    ext = df.groupby(line_col).agg(lat_min=(lat_col, "min"), lat_max=(lat_col, "max"),
-                                   lon_min=(lon_col, "min"), lon_max=(lon_col, "max"))
+    ext = df.groupby(line_col).agg(
+        lat_min=(lat_col, "min"),
+        lat_max=(lat_col, "max"),
+        lon_min=(lon_col, "min"),
+        lon_max=(lon_col, "max"),
+    )
     ns_km = (ext["lat_max"] - ext["lat_min"]) * km_lat
     ew_km = (ext["lon_max"] - ext["lon_min"]) * km_lon
-    return pd.Series(np.where(ew_km > ns_km, "east-west", "north-south"),
-                     index=ext.index, name="runs")
+    return pd.Series(
+        np.where(ew_km > ns_km, "east-west", "north-south"), index=ext.index, name="runs"
+    )
 
 
-def crossovers(df, value_col="residual", line_col="line_no", lat_col="lat",
-               lon_col="lon", max_gap_km=1.0, steep_nT_per_km=50.0):
+def crossovers(
+    df,
+    value_col="residual",
+    line_col="line_no",
+    lat_col="lat",
+    lon_col="lon",
+    max_gap_km=1.0,
+    steep_nT_per_km=50.0,
+):
     """Compare values wherever an east-west tie line crosses a north-south line.
 
     For each crossing, finds the true crossing point from both lines' actual
@@ -86,13 +98,38 @@ def crossovers(df, value_col="residual", line_col="line_no", lat_col="lat",
             ns_val = np.interp(cross_lat, ns[lat_col], ns[value_col])
             tie_val = np.interp(cross_lon, tie[lon_col], tie[value_col])
             d = 1.0 / km_lat  # 1 km in degrees of latitude
-            steep = abs(np.interp(cross_lat + d, ns[lat_col], ns[value_col])
-                        - np.interp(cross_lat - d, ns[lat_col], ns[value_col])) / 2.0
-            rows.append({"tie_line": t, "line_no": n, "lat": cross_lat, "lon": cross_lon,
-                         "line_value": ns_val, "tie_value": tie_val,
-                         "difference": ns_val - tie_val, "steepness_nT_per_km": steep})
+            steep = (
+                abs(
+                    np.interp(cross_lat + d, ns[lat_col], ns[value_col])
+                    - np.interp(cross_lat - d, ns[lat_col], ns[value_col])
+                )
+                / 2.0
+            )
+            rows.append(
+                {
+                    "tie_line": t,
+                    "line_no": n,
+                    "lat": cross_lat,
+                    "lon": cross_lon,
+                    "line_value": ns_val,
+                    "tie_value": tie_val,
+                    "difference": ns_val - tie_val,
+                    "steepness_nT_per_km": steep,
+                }
+            )
 
-    out = pd.DataFrame(rows, columns=["tie_line", "line_no", "lat", "lon", "line_value",
-                                      "tie_value", "difference", "steepness_nT_per_km"])
+    out = pd.DataFrame(
+        rows,
+        columns=[
+            "tie_line",
+            "line_no",
+            "lat",
+            "lon",
+            "line_value",
+            "tie_value",
+            "difference",
+            "steepness_nT_per_km",
+        ],
+    )
     out["steep"] = out["steepness_nT_per_km"] > steep_nT_per_km
     return out
